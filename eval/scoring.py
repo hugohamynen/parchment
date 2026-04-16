@@ -93,20 +93,48 @@ def _collect_lists(docs: List[ParsedDoc]) -> List[ListNode]:
     return [ls for d in docs for ls in d.lists]
 
 
-def structural_checks_page76(docs: List[ParsedDoc]) -> Dict:
+def structural_checks_alice(docs: List[ParsedDoc]) -> Dict:
+    """Unified structural checks A-F for the Alice sample.
+
+    Page 1 carries the chapter opener (II / The Pool of Tears / italic epigraph)
+    and page 2 carries the nested-list passage, so every check applies.
+    """
+    headings = _collect_headings(docs)
     paragraphs = _collect_paragraphs(docs)
-    body_p = [p for p in paragraphs if (p.get("class", "") or "") == ""]
     lists = _collect_lists(docs)
-    check_a = 2 <= len(body_p) <= 6
+    body_p = [p for p in paragraphs if (p.get("class", "") or "") == ""]
+
+    # A — paragraphs joined (not one line per OCR row). Alice has ~7 body paras.
+    check_a = 4 <= len(body_p) <= 12
+
+    # B — chapter title recognised as a real heading.
+    check_b = any(
+        normalize("the pool of tears") in normalize(h["text"])
+        and h["level"] in ("h1", "h2")
+        for h in headings
+    )
+
+    # C — chapter number "II" distinct (either as a heading by itself or a chapnum paragraph).
+    check_c = any(normalize(h["text"]).strip() == "ii" for h in headings) or any(
+        (p.get("class", "") == "chapnum") and ("II" in p["text"] or "ii" in p["text"].lower())
+        for p in paragraphs
+    )
+
+    # D — epigraph ("Curiouser and curiouser!") tagged italic or .epigraph.
+    check_d = False
+    for p in paragraphs:
+        t = normalize(p["text"])
+        if "curiouser" in t or "more than nine feet" in t:
+            if p.get("italic") or "epigraph" in (p.get("class", "") or ""):
+                check_d = True
+                break
+
+    # E — at least one roman-numeral list with 3 top-level items.
     check_e = any(len(ls.items) >= 3 for ls in lists)
 
-    roman_list = None
-    for ls in lists:
-        if len(ls.items) >= 3:
-            roman_list = ls
-            break
-
+    # F — i) and iii) each contain a nested <ol> with ≥2 lettered children.
     check_f = False
+    roman_list = next((ls for ls in lists if len(ls.items) >= 3), None)
     if roman_list is not None:
         try:
             first_children = [
@@ -119,70 +147,41 @@ def structural_checks_page76(docs: List[ParsedDoc]) -> Dict:
                 for child in roman_list.items[2].children
                 for kid in child.items
             ]
-            check_f = len(first_children) >= 3 and len(third_children) >= 3
+            check_f = len(first_children) >= 2 and len(third_children) >= 2
         except IndexError:
             check_f = False
 
     return {
         "A_paragraphs_joined": check_a,
         "A_body_p_count": len(body_p),
-        "E_top_list_present": check_e,
-        "F_nested_children_present": check_f,
-    }
-
-
-def structural_checks_chap8(docs: List[ParsedDoc]) -> Dict:
-    headings = _collect_headings(docs)
-    paragraphs = _collect_paragraphs(docs)
-
-    check_b = any(
-        normalize("in the land of the blind") in normalize(h["text"])
-        and h["level"] in ("h1", "h2")
-        for h in headings
-    )
-    check_c = any(normalize(h["text"]).strip() == "8" for h in headings) or any(
-        (p.get("class", "") == "chapnum") and ("8" in p["text"])
-        for p in paragraphs
-    )
-
-    check_d = False
-    for p in paragraphs:
-        if "gardening market" in normalize(p["text"]):
-            if p.get("italic") or "epigraph" in (p.get("class", "") or ""):
-                check_d = True
-                break
-
-    body_p = [p for p in paragraphs if (p.get("class", "") or "") == ""]
-    return {
         "B_title_is_heading": check_b,
         "C_chapter_number_distinct": check_c,
         "D_epigraph_italic": check_d,
-        "body_paragraph_count": len(body_p),
-        "body_paragraph_ok": len(body_p) >= 3,
+        "E_top_list_present": check_e,
+        "F_nested_children_present": check_f,
     }
 
 
 def combine_structural(samples_epub: Dict[str, Dict]) -> Dict:
     weights = {"A": 0.15, "B": 0.15, "C": 0.10, "D": 0.15, "E": 0.20, "F": 0.25}
     achieved: Dict[str, float] = {}
-    p76 = samples_epub.get("sample-page-76", {}).get("structural", {})
-    c8 = samples_epub.get("sample-chapter-8", {}).get("structural", {})
-    if p76.get("A_paragraphs_joined"):
+    checks = samples_epub.get("sample-alice-combined", {}).get("structural", {})
+    if checks.get("A_paragraphs_joined"):
         achieved["A"] = weights["A"]
-    if c8.get("B_title_is_heading"):
+    if checks.get("B_title_is_heading"):
         achieved["B"] = weights["B"]
-    if c8.get("C_chapter_number_distinct"):
+    if checks.get("C_chapter_number_distinct"):
         achieved["C"] = weights["C"]
-    if c8.get("D_epigraph_italic"):
+    if checks.get("D_epigraph_italic"):
         achieved["D"] = weights["D"]
-    if p76.get("E_top_list_present"):
+    if checks.get("E_top_list_present"):
         achieved["E"] = weights["E"]
-    if p76.get("F_nested_children_present"):
+    if checks.get("F_nested_children_present"):
         achieved["F"] = weights["F"]
     return {
         "score": round(sum(achieved.values()) * 10, 2),
         "checks_passed": list(achieved.keys()),
-        "checks": {**p76, **c8},
+        "checks": checks,
     }
 
 

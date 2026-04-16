@@ -24,14 +24,16 @@ from eval.scoring import (  # noqa: E402
     score_epub_validity,
     score_text_fidelity,
     score_usability,
-    structural_checks_chap8,
-    structural_checks_page76,
+    structural_checks_alice,
 )
 
 
 SAMPLES: List = [
-    ("sample-page-76", REPO_ROOT / "examples" / "sample-page-76.pdf", "/tmp/eval-page-76.epub"),
-    ("sample-chapter-8", REPO_ROOT / "examples" / "sample-chapter-8.pdf", "/tmp/eval-chapter-8.epub"),
+    (
+        "sample-alice-combined",
+        REPO_ROOT / "examples" / "sample-alice-combined.pdf",
+        "/tmp/eval-alice.epub",
+    ),
 ]
 
 
@@ -87,10 +89,7 @@ def main() -> int:
         plaintext = "\n".join(d.plaintext for d in epub_content.docs)
         phrases = EXPECTED_SAMPLES[name]
         overall["samples"][name]["fidelity"] = score_text_fidelity(phrases, plaintext)
-        if name == "sample-page-76":
-            overall["samples"][name]["structural"] = structural_checks_page76(epub_content.docs)
-        else:
-            overall["samples"][name]["structural"] = structural_checks_chap8(epub_content.docs)
+        overall["samples"][name]["structural"] = structural_checks_alice(epub_content.docs)
         overall["samples"][name]["validity"] = score_epub_validity(out)
         overall["samples"][name]["xhtml_files"] = epub_content.xhtml_files
         overall["samples"][name]["parse_errors"] = epub_content.parse_errors

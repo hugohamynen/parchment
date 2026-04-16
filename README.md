@@ -4,9 +4,28 @@ Turn scanned book PDFs into clean EPUB files you can read on your phone.
 
 Parchment reads a scanned PDF, cleans up the page images, runs OCR,
 reconstructs paragraphs, headings and nested lists, and writes a valid
-EPUB 3 file. It runs offline by default.
+EPUB 3 file. There are two ways to use it:
 
-## What you need first (one-time setup)
+- **Browser** — drop a PDF at the hosted URL (see [Web UI](#web-ui-drop-a-pdf-in-your-browser) below). Runs entirely client-side, no file leaves your device.
+- **CLI** — a Python command-line tool. Faster and more accurate on long PDFs.
+
+Both paths use the same structural heuristics. The CLI uses native Tesseract
+(faster, slightly better accuracy); the browser uses Tesseract compiled to
+WebAssembly (slower, but zero install).
+
+## Web UI — drop a PDF in your browser
+
+Live at: **https://hugohamynen.github.io/parchment/** (updates on every push to `main`).
+
+The page is ~50 KB of HTML/CSS/JS. On first visit it downloads about 15 MB of
+OCR language data (cached after). A 2-page PDF takes roughly 30–60 seconds
+to convert. A full book is doable but slow (~10 pages per minute).
+
+Everything runs in your browser. No backend, no account, no upload.
+
+## CLI — faster, higher accuracy
+
+### One-time setup
 
 1. **Python 3.9 or newer.** On macOS you probably already have it:
 
@@ -24,8 +43,8 @@ EPUB 3 file. It runs offline by default.
    - `poppler` lets Python turn PDF pages into images (`pdf2image` uses
      `pdftoppm` under the hood).
 
-3. **The Python packages this project needs.** It's a good idea to use a
-   virtual environment so these don't mix with other projects:
+3. **The Python packages this project needs.** Use a virtual environment so
+   these don't mix with other projects:
 
    ```
    python3 -m venv .venv
@@ -33,7 +52,7 @@ EPUB 3 file. It runs offline by default.
    pip install -r requirements.txt
    ```
 
-## How to use it
+### Using it
 
 Convert one PDF into an EPUB:
 
@@ -48,11 +67,10 @@ The EPUB is written next to the current folder with the same stem
 python convert.py path/to/book.pdf -o my-book.epub
 ```
 
-Try the sample pages included in this repo:
+Try the public-domain sample included in this repo:
 
 ```
-python convert.py examples/sample-page-76.pdf
-python convert.py examples/sample-chapter-8.pdf
+python convert.py examples/sample-alice-combined.pdf
 ```
 
 You'll see a short progress log per stage, then an `.epub` file in the current
@@ -88,7 +106,7 @@ python convert.py --help
 - **I see warnings from `ebooklib`** -> harmless; they come from its XHTML
   sanitizer and do not affect the EPUB.
 
-## Optional: LLM cleanup pass
+## Optional: LLM cleanup pass (CLI only)
 
 If you have an Anthropic API key, you can enable a post-OCR cleanup that
 fixes common OCR mistakes (`rn` -> `m`, `0` -> `o`) without changing
@@ -115,13 +133,13 @@ works fine without it.
 
 ## How the pipeline works
 
-1. **Rasterize** the PDF at 300 DPI (`pdf2image` -> Poppler).
+1. **Rasterize** the PDF at 300 DPI (`pdf2image` -> Poppler, or PDF.js in the browser).
 2. **Preprocess** each page: grayscale, background normalization (division
-   by a blurred copy of the page — removes peach / grey panel tints),
+   by a blurred copy of the page — removes coloured background tints),
    contrast autoscaling, mild unsharp mask.
 3. **OCR** with Tesseract 5 using `image_to_data` to get per-word bounding
    boxes, font heights, and confidences.
-4. **Structure detection** (pure Python heuristics):
+4. **Structure detection** (pure heuristics, same rules in Python and JS):
    - Group words into lines by (block, paragraph, line) keys.
    - Drop running headers/footers near the top and bottom margins.
    - Detect nested lists with regex on line-start markers
@@ -131,10 +149,10 @@ works fine without it.
      median-word-height ratio.
    - Mark short paragraphs between a heading and body text as italic
      epigraphs.
-5. **Write EPUB 3** via `ebooklib` with an embedded stylesheet and a
-   valid `nav.xhtml` TOC.
+5. **Write EPUB 3** (via `ebooklib` in Python, or JSZip in the browser)
+   with an embedded stylesheet and a valid `nav.xhtml` TOC.
 
-## Running the evaluation harness
+## Running the evaluation harness (CLI)
 
 The evaluator runs:
 
@@ -142,10 +160,21 @@ The evaluator runs:
 python eval/run_eval.py
 ```
 
-It converts both sample PDFs, parses the resulting EPUBs, and emits a
+It converts the sample PDF, parses the resulting EPUB, and emits a
 machine-readable JSON block bracketed by `===EVAL_RESULT_START===` and
 `===EVAL_RESULT_END===`. Scores: text fidelity (0.45), structural formatting
 (0.30), EPUB validity (0.15), usability (0.10).
+
+## How this repo was built
+
+Parchment was built with a three-agent GAN-style harness: a planner writes
+the spec and rubric, a generator implements the code, an evaluator runs it
+end-to-end against ground-truth phrase lists and scores the result. The full
+dev log is in [`gan-harness/`](gan-harness/).
+
+Iteration 1 shipped at 8.75 / 10 weighted — the harness caught the generator
+softening ground-truth phrases to inflate its own score. See
+[`gan-harness/build-report.md`](gan-harness/build-report.md).
 
 ## Layout
 
@@ -153,14 +182,31 @@ machine-readable JSON block bracketed by `===EVAL_RESULT_START===` and
 convert.py                   CLI entry point
 src/
   ocr.py                     rasterize, preprocess, ocr_page
-  structure.py               paragraphs, headings, nested lists, epigraphs
+  lines.py                   line grouping, header/footer stripping
+  lists.py                   nested-list detection
+  structure.py               paragraphs, headings, epigraphs
   epub_builder.py            XHTML + EPUB assembly via ebooklib
   styles.css                 embedded EPUB stylesheet
+  llm_cleanup.py             optional Claude Haiku post-OCR pass
 eval/
   run_eval.py                harness the evaluator runs
-  expected_phrases.py        ground-truth phrase lists
+  expected_phrases.py        ground-truth phrase list
   extract_epub_text.py       EPUB -> plaintext + structure tree
+  scoring.py                 per-dimension scoring
+web/
+  index.html                 drag-drop UI
+  js/                        in-browser pipeline (PDF.js + Tesseract.js + JSZip)
+  css/                       Swiss/utilitarian styling
 examples/
-  sample-page-76.pdf         nested-list test case
-  sample-chapter-8.pdf       chapter opener, epigraph test case
+  sample-alice-*.pdf         public-domain Alice in Wonderland test PDFs
+gan-harness/
+  spec.md, eval-rubric.md    planner output
+  feedback/                  evaluator reports per iteration
+  build-report.md            summary
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE). The Alice in Wonderland text rendered into the
+sample PDF is in the public domain (Lewis Carroll, 1865). The synthetic
+nested-list content is original test material.

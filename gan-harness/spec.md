@@ -2,6 +2,13 @@
 
 > Generated from brief: "Build a drop-in PDF-to-EPUB converter for scanned book pages with high-quality OCR and structural reconstruction (paragraphs, chapter titles, nested lists with roman numerals and lettered sub-items). Text-only EPUB. Primary metric: text fidelity + correct formatting. End-to-end evaluation loop against sample PDFs."
 
+> **Public-repo note:** this spec was originally written against copyrighted
+> book-scan fixtures (`sample-page-76.pdf`, `sample-chapter-8.pdf`). Those were
+> swapped for a public-domain fixture (`sample-alice-combined.pdf` — Alice in
+> Wonderland) before open-sourcing. The §Ground Truth Snippets section below
+> reflects the public fixture; other references to the old filenames are left
+> in place as historical planner output.
+
 ---
 
 ## Goal
@@ -71,11 +78,11 @@ A CLI has no "visual design" in the web sense, but the **operator experience** h
 
 5. **Heading detection** (`src/structure.py::classify_blocks`)
    - Compute median word height across the document. Classify blocks with median height ≥ 1.6× body median as `h1`, ≥ 1.25× as `h2`. Short lines (< 60 chars) in large type near top of page are strong heading signals.
-   - Acceptance: on chapter-8 page, "8" becomes a chapter number (rendered in the EPUB as a styled `<p class="chapnum">` or `<h1>` prefix), and "In the land of the blind…" becomes an `<h1>` or `<h2>`.
+   - Acceptance: on the chapter-opener page, the large chapter number (e.g. `"II"`) becomes a distinct element (styled `<p class="chapnum">` or heading), and the chapter title (e.g. `"The Pool of Tears"`) becomes an `<h1>` or `<h2>`.
 
 6. **Italic-run detection for epigraphs** (`src/structure.py::detect_italic_blocks`)
    - Use Tesseract's `hOCR` output or a second OCR pass with `-c tessedit_create_hocr=1` to get font-style hints. If unreliable, fall back to a **heuristic**: a paragraph positioned between a heading and body text, shorter than typical body paragraphs, is tagged as an epigraph and wrapped in `<p class="epigraph"><em>...</em></p>`.
-   - Acceptance: on chapter-8 page, "Thank you, no — we're quite happy in the gardening market…" is emitted as an italic epigraph block, not merged into the body.
+   - Acceptance: on the chapter-opener page, a short italic quotation below the title (e.g. `"Curiouser and curiouser!"`) is emitted as an italic epigraph block, not merged into the body.
 
 7. **Nested list preservation** (`src/structure.py::detect_lists`)
    - Regex-match line starts for roman numerals `^([ivxl]+)\)\s` and lettered markers `^\(([a-z])\)\s`.
@@ -205,57 +212,54 @@ The evaluator runs `python eval/run_eval.py` from the repo root. The script must
 
 ## Ground Truth Snippets
 
-### `sample-page-76.pdf` expected phrases (and structure)
+> **Note — public repo version.** The project was originally built against a
+> copyrighted source as the test fixture. For public release the fixture was
+> replaced with `examples/sample-alice-combined.pdf` — a 2-page synthetic scan
+> rendered from Alice's Adventures in Wonderland (Lewis Carroll, 1865, public
+> domain) plus an original nested-list passage written to exercise list
+> detection. Phrases below match that replacement fixture. Full phrase list
+> is in [`eval/expected_phrases.py`](../eval/expected_phrases.py).
 
-**Body text** (expect in plaintext, fuzzy match allowed):
-- `"piece of equipment it really was"`
-- `"no common or garden, or even garden-centre, wheelbarrow"`
-- `"navvy barrow"`
-- `"the gentlemen of that profession"`
-- `"dog's bollocks"`
-- `"Well, it was riddled with faults:"`
-- `"It seemed to me, in short, a remarkably primitive derivation"`
-- `"thousands of years since its first"`
+### `sample-alice-combined.pdf` — expected phrases and structure
 
-**List structure** — expect an `<ol>` with three top-level items corresponding to roman numerals i, ii, iii. Items i) and iii) must each contain a nested `<ol>` of lettered sub-items.
+Page 1 is the chapter opener; page 2 carries the nested list.
 
-Top-level roman items (fuzzy match):
-- i: `"It had a wheel that was"`
-- ii: `"It had thin, tubular legs that sank again in soft ground, ruined lawns, and caused the thing to fall over"`
-- iii: `"It had a folded steel body with four faults of its own"`
+**Chapter opener (page 1):**
+- Chapter number `"II"` — present as its own element (either `<h1>` or a `<p class="chapnum">`).
+- Chapter title `"The Pool of Tears"` — an `<h1>` or `<h2>`.
+- Italic epigraph `"Curiouser and curiouser! … more than nine feet high."` — wrapped in `<em>` or carries `class="epigraph"`.
 
-Sub-items under i) (5 expected):
-- a: `"Generally badly shaped"` or `"unstable when carrying heavy loads"`
-- b: `"prone to punctures"`
-- c: `"inclined to sink in soft ground"` or `"much the mud usually found in environments where it is used"`
-- d: `"likely to dig ruts in your lawn"`
-- e: `"didn't fit properly"`
+**Body phrases (fuzzy ≥ 0.85):**
+- `"forgot how to speak good English"`
+- `"opening out like the largest telescope"`
+- `"put on your shoes and stockings"`
+- `"forgotten the little golden key"`
+- `"rules of the croquet-ground"`
+- `"never tumbled down the rabbit-hole"`
+- `"It was the White Rabbit"`
+- `"as sure as ferrets are ferrets"`
 
-Sub-items under iii) (4 expected):
-- a: `"sharp edges that bashed your legs and smashed whoever opened the wooden door jambs"`
-- b: `"when you filled it with cement it dribbled out through the cracks"`
-- c: `"cement sent it in stuck to the steel sides"` (OCR likely imperfect — fuzzy threshold 0.7 for this one)
-- d: `"an open shape so that when you filled it with cement it slopped out over the sides as you wheeled"`
+**List structure (page 2):** an `<ol>` with three top-level items (roman numerals i, ii, iii). Items i) and iii) each contain a nested `<ol>` of lettered sub-items.
 
-**Scoring note**: the sub-item OCR will be imperfect because those cells are narrow. Use fuzzy threshold 0.75 for sub-items and 0.85 for body text and top-level items.
+Top-level roman items:
+- i: `"The balls were live hedgehogs"`
+- ii: `"The mallets were flamingoes"`
+- iii: `"The hoops were playing-card soldiers"`
 
-### `sample-chapter-8.pdf` expected phrases (and structure)
+Sub-items under i) (3 expected, fuzzy ≥ 0.75):
+- (a) `"unrolling themselves"`
+- (b) `"wandering off towards the flowerbeds"`
+- (c) `"glowering at the Queen"`
 
-- Chapter number: `"8"` present at top of first XHTML file (either as its own heading-tagged element or styled opener).
-- Chapter title as `<h1>` or `<h2>`: `"In the land of the blind"` (ellipsis optional in match).
-- Italic epigraph paragraph: `"Thank you, no"` AND `"quite happy in the gardening market"` AND `"Jeremy Fry"` AND `"vegetable garden"` — and the XHTML element containing this text must have either an `<em>` wrapper, `class="epigraph"`, or `font-style: italic` in its inline style.
-- Body opener: `"After this amazing weekend I could hardly wait to get back to the office in Corsham"`
-- `"horrible though it was"`
-- `"unusual feeling for me"`
-- `"growing tired of life at Kirk-Dyson"`
-- `"terminating my relationship with the company"`
-- `"six months before"`
-- `"Boards of directors are predictable like that"`
+Sub-items under iii) (2 expected):
+- (a) `"bending themselves double at inconvenient moments"`
+- (b) `"wandering off to fetch tea"`
 
-**Structural checks**:
-- Exactly one `<h1>` or `<h2>` in the XHTML covering "In the land of the blind".
+**Structural checks:**
+- Exactly one `<h1>` or `<h2>` covering "The Pool of Tears".
 - The epigraph paragraph appears BEFORE the body paragraphs in document order.
-- At least 3 distinct `<p>` elements for body text (so the scan wasn't collapsed into one giant paragraph).
+- At least 4 distinct `<p>` body elements (so the scan wasn't collapsed into one paragraph).
+- The roman-numeral `<ol>` is present with 3 items, and i) / iii) each wrap a nested lettered `<ol>`.
 
 ---
 
@@ -337,7 +341,7 @@ This is off by default and costs a few cents per book.
 ### Sprint 2 — "Paragraphs and headings"
 - Goals: paragraph reconstruction and heading detection working.
 - Features: #4 (paragraphs), #5 (headings), #6 (italic/epigraph heuristic).
-- Definition of done: chapter-8 sample shows "8" as chapter number, "In the land of the blind…" as `<h1>`, the epigraph as italic, and the body as separate paragraphs.
+- Definition of done: chapter-opener page shows the chapter number as a distinct element, the chapter title as `<h1>`, the epigraph as italic, and the body as separate paragraphs.
 
 ### Sprint 3 — "Nested lists"
 - Goals: the hardest structural problem — roman/lettered nested lists on page 76.

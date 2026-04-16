@@ -18,6 +18,12 @@ env/
 /dist/
 /build/
 
+# Never commit user-supplied PDFs or extracts of copyrighted books
+/dyson-*.pdf
+/dyson-*.epub
+dyson-first10.*
+dyson-70-79.*
+
 # OS
 .DS_Store
 Thumbs.db

@@ -48,12 +48,12 @@ If the eval script fails to run at all, **all dimensions collapse to 0** except 
 
 | Check | Weight within dimension |
 |---|---|
-| A. Paragraph joining on page 76 (body is 2–5 `<p>` elements, not per-line fragments) | 0.15 |
-| B. Chapter title "In the land of the blind" is an `<h1>` or `<h2>` | 0.15 |
-| C. Chapter number "8" is present as distinct heading-tier element (not merged into body) | 0.10 |
-| D. Epigraph on chapter-8 page is wrapped in `<em>` or has class `epigraph` / italic style | 0.15 |
-| E. Page-76 nested list: top-level `<ol>` exists with ≥ 3 `<li>` items | 0.20 |
-| F. Page-76 nested list: items i) and iii) each contain a nested `<ol>` with ≥ 3 lettered `<li>` children | 0.25 |
+| A. Paragraphs joined (body is a handful of `<p>` elements, not per-line fragments) | 0.15 |
+| B. Chapter title (e.g. "The Pool of Tears") is an `<h1>` or `<h2>` | 0.15 |
+| C. Chapter number (e.g. "II") is a distinct heading-tier element (not merged into body) | 0.10 |
+| D. Epigraph on the opener page is wrapped in `<em>` or has class `epigraph` / italic style | 0.15 |
+| E. Nested list: top-level `<ol>` exists with ≥ 3 `<li>` items | 0.20 |
+| F. Nested list: items i) and iii) each contain a nested `<ol>` with lettered `<li>` children | 0.25 |
 
 Structural dimension score = (sum of achieved weights) × 10.
 

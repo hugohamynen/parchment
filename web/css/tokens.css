@@ -1,0 +1,41 @@
+/* Design tokens — palette, typography, rhythm, motion. */
+
+:root {
+  /* palette */
+  --paper: #faf7f1;
+  --paper-hover: #f3efe5;
+  --ink: #1b1b1b;
+  --ink-soft: #2a2a2a;
+  --muted: #6e6e6e;
+  --rule: #d9d3c6;
+  --rule-strong: #b9b1a0;
+  --accent: #2f5e8a;
+  --accent-ink: #1f3f5e;
+  --error: #a64239;
+  --error-soft: #f4e4e2;
+
+  /* typography */
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono: "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo,
+    Consolas, monospace;
+
+  --text-body: 1.0625rem;
+  --text-small: 0.875rem;
+  --text-lede: 1.1875rem;
+  --text-h1: clamp(1.75rem, 1.1rem + 2.4vw, 2.5rem);
+  --text-h2: 1.25rem;
+
+  /* rhythm */
+  --gutter: clamp(1rem, 0.5rem + 1.8vw, 2rem);
+  --stack-s: 0.75rem;
+  --stack-m: 1.25rem;
+  --stack-l: 2rem;
+  --stack-xl: 3rem;
+
+  --ring: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
+
+  --duration: 220ms;
+  --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+}

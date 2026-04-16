@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parchment — PDF to EPUB, in your browser</title>
+    <meta
+      name="description"
+      content="Convert scanned PDFs to EPUB entirely in your browser. No upload, no account."
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+
+    <!-- Third-party libraries. Pinned to specific versions.
+         Tesseract.js 5.x ships a UMD bundle; we load it as a classic script
+         and access it as window.Tesseract. Everything else is ES modules. -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"
+      defer
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"
+      defer
+    ></script>
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <div class="mark">
+        <span class="mark__glyph" aria-hidden="true">P</span>
+        <span class="mark__name">Parchment</span>
+      </div>
+      <p class="tagline">Scanned PDF, open it as an EPUB. Nothing leaves this tab.</p>
+    </header>
+
+    <main id="app" class="app">
+      <section class="intro" aria-labelledby="intro-heading">
+        <h1 id="intro-heading" class="intro__heading">
+          Turn a scanned book page into a real ebook.
+        </h1>
+        <p class="intro__lede">
+          Parchment rasterizes your PDF, runs OCR with layout, rebuilds paragraphs,
+          lists and headings, and hands you back an EPUB 3 file. It runs entirely
+          in your browser.
+        </p>
+      </section>
+
+      <section id="banner" class="banner" hidden>
+        First run downloads about 15&nbsp;MB of OCR data. Takes roughly a minute.
+      </section>
+
+      <!-- IDLE: drop zone + sample link -->
+      <section id="stage-idle" class="stage stage--idle" aria-labelledby="dropzone-label">
+        <div
+          id="dropzone"
+          class="dropzone"
+          role="button"
+          tabindex="0"
+          aria-labelledby="dropzone-label dropzone-hint"
+        >
+          <span id="dropzone-label" class="dropzone__label">
+            Drop a PDF here, or press&nbsp;Enter to choose.
+          </span>
+          <span id="dropzone-hint" class="dropzone__hint">
+            Runs entirely in your browser. No file leaves your device.
+          </span>
+          <input
+            id="file-input"
+            class="visually-hidden"
+            type="file"
+            accept="application/pdf,.pdf"
+            aria-label="Choose a PDF file"
+          />
+        </div>
+        <p class="sample-row">
+          No PDF handy?
+          <button type="button" id="sample-btn" class="linkish">
+            Try the bundled Alice sample.
+          </button>
+        </p>
+      </section>
+
+      <!-- RUNNING: progress panel -->
+      <section
+        id="stage-running"
+        class="stage stage--running"
+        aria-labelledby="running-heading"
+        hidden
+      >
+        <h2 id="running-heading" class="stage__heading">
+          Converting <span id="running-filename" class="mono"></span>
+        </h2>
+        <ol class="steps" aria-live="polite">
+          <li class="step" data-step="rasterize">
+            <span class="step__name">Reading PDF</span>
+            <span class="step__meter" aria-hidden="true"
+              ><span class="step__fill"></span
+            ></span>
+            <span class="step__detail"></span>
+          </li>
+          <li class="step" data-step="ocr">
+            <span class="step__name">Running OCR</span>
+            <span class="step__meter" aria-hidden="true"
+              ><span class="step__fill"></span
+            ></span>
+            <span class="step__detail"></span>
+          </li>
+          <li class="step" data-step="structure">
+            <span class="step__name">Detecting structure</span>
+            <span class="step__meter" aria-hidden="true"
+              ><span class="step__fill"></span
+            ></span>
+            <span class="step__detail"></span>
+          </li>
+          <li class="step" data-step="epub">
+            <span class="step__name">Building EPUB</span>
+            <span class="step__meter" aria-hidden="true"
+              ><span class="step__fill"></span
+            ></span>
+            <span class="step__detail"></span>
+          </li>
+        </ol>
+
+        <div class="thumbs" id="thumbs" aria-label="Page previews"></div>
+      </section>
+
+      <!-- DONE: download + stats -->
+      <section
+        id="stage-done"
+        class="stage stage--done"
+        aria-labelledby="done-heading"
+        hidden
+      >
+        <h2 id="done-heading" class="stage__heading">Done.</h2>
+        <a id="download-link" class="download" href="#" download>
+          <span class="download__label">Download</span>
+          <span id="download-name" class="download__name mono"></span>
+        </a>
+        <dl id="stats" class="stats"></dl>
+        <button type="button" id="reset-btn" class="linkish">Convert another.</button>
+      </section>
+
+      <!-- ERROR -->
+      <section
+        id="stage-error"
+        class="stage stage--error"
+        role="alert"
+        aria-live="assertive"
+        hidden
+      >
+        <h2 class="stage__heading stage__heading--error">Conversion failed.</h2>
+        <p><strong class="mono" id="error-filename"></strong></p>
+        <p id="error-message"></p>
+        <p id="error-hint" class="error__hint"></p>
+        <button type="button" id="error-reset" class="linkish">Try another file.</button>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <p>
+        Parchment is a Swiss-utilitarian port of the Python OCR pipeline in this
+        repository. Source on the enclosing repo.
+      </p>
+    </footer>
+  </body>
+</html>

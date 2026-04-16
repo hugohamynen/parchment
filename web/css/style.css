@@ -1,0 +1,147 @@
+/* Parchment web UI. Swiss utilitarian.
+   Split into tokens (this file) + component sheets via @import so the files
+   stay small and focused. */
+
+@import url("tokens.css");
+@import url("components.css");
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 0 var(--gutter);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------- Header ------- */
+
+.page-header {
+  max-width: 680px;
+  width: 100%;
+  margin: var(--stack-xl) auto var(--stack-l);
+  padding-bottom: var(--stack-m);
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+
+.mark__glyph {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink);
+  display: inline-block;
+  width: 1.4rem;
+  height: 1.4rem;
+  line-height: 1.4rem;
+  text-align: center;
+  border: 1px solid var(--ink);
+}
+
+.mark__name {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-family: var(--font-sans);
+  max-width: 52ch;
+}
+
+/* ------- Main ------- */
+
+.app {
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-xl);
+}
+
+.intro__heading {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: var(--text-h1);
+  letter-spacing: -0.01em;
+  line-height: 1.12;
+  margin: 0 0 var(--stack-m) 0;
+  color: var(--ink);
+  max-width: 24ch;
+}
+
+.intro__lede {
+  margin: 0;
+  font-size: var(--text-lede);
+  color: var(--ink-soft);
+  max-width: 60ch;
+}
+
+.banner {
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  padding: 0.7rem 0.9rem;
+  background: #fff;
+  border-left: 3px solid var(--accent);
+  color: var(--ink-soft);
+}
+
+/* ------- Footer ------- */
+
+.page-footer {
+  max-width: 680px;
+  width: 100%;
+  margin: var(--stack-xl) auto var(--stack-l);
+  padding-top: var(--stack-m);
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.page-footer p { margin: 0; }
+
+@media (max-width: 520px) {
+  .intro__heading { font-size: 1.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
